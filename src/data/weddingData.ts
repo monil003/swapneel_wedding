@@ -97,6 +97,7 @@ export const weddingData = {
     heroBg: '/media/hero-bg.jpg',
     blushBg: '/media/blush-bg.jpg',
     blueBg: '/media/blue-bg.jpg',
+    bgmVideo: '/media/bgm-ve-haaniyaan.mp4',
     musicTrack: '/media/wedding-music.mp3',
   },
 } as const;
