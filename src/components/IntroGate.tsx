@@ -59,8 +59,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
       <div className="intro-gate-frame">
         <video
           ref={videoRef}
-          src={weddingData.media.introVideo}
-          poster={weddingData.media.introPoster}
+          src={`${weddingData.media.introVideo}#t=0.001`}
           className="intro-video"
           playsInline
           preload="auto"

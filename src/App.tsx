@@ -13,6 +13,7 @@ import { RsvpSection } from './components/RsvpSection';
 import { FooterSection } from './components/FooterSection';
 
 export const App: React.FC = () => {
+  const [introStarted, setIntroStarted] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const bgmVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -54,6 +55,7 @@ export const App: React.FC = () => {
   };
 
   const handleUnfoldStart = async () => {
+    setIntroStarted(true);
     const started = await startMusic();
     setIsMusicPlaying(started);
   };
@@ -96,7 +98,7 @@ export const App: React.FC = () => {
       )}
 
       <main className="invitation-shell">
-        <HeroSection />
+        <HeroSection primeVideo={introStarted} />
         <CountdownSection />
         <EventScheduleSection />
         <VenueSection />

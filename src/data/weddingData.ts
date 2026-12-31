@@ -92,8 +92,9 @@ export const weddingData = {
     url: 'https://www.instagram.com/the_vruneel_wedding?fqnt=bXFjYzJ2d2U3ejhs&utm_source=qr',
   },
   media: {
-    introVideo: '/media/intro-gate.mp4',
+    introVideo: 'https://ananya-with-aarav-wedding.vercel.app/media/intro-gate.mp4',
     introPoster: '/media/intro-gate-closed.jpg',
+    heroBoatVideo: 'https://ananya-with-aarav-wedding.vercel.app/media/hero-boat.mp4',
     heroBg: '/media/hero-bg.jpg',
     blushBg: '/media/blush-bg.jpg',
     blueBg: '/media/blue-bg.jpg',
