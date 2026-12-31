@@ -91,6 +91,12 @@ export const weddingData = {
     hashtag: '#TheVruneelWedding',
     url: 'https://www.instagram.com/the_vruneel_wedding?fqnt=bXFjYzJ2d2U3ejhs&utm_source=qr',
   },
+  bgm: {
+    youtubeVideoId: 'M-dsSdYJ-cw',
+    startSeconds: 50,
+    endSeconds: 120,
+    title: 'Madhaniya',
+  },
   media: {
     introVideo: 'https://ananya-with-aarav-wedding.vercel.app/media/intro-gate.mp4',
     introPoster: '/media/intro-gate-closed.jpg',

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { weddingData } from './data/weddingData';
 import { weddingAudio } from './utils/audioEngine';
 import { IntroGate } from './components/IntroGate';
@@ -11,13 +11,15 @@ import { VenueSection } from './components/VenueSection';
 import { InvitationScrollSection } from './components/InvitationScrollSection';
 import { RsvpSection } from './components/RsvpSection';
 import { FooterSection } from './components/FooterSection';
+import { YouTubeBgmHandle, YouTubeBgmPlayer } from './components/YouTubeBgmPlayer';
 
 export const App: React.FC = () => {
   const [introStarted, setIntroStarted] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
-  const bgmVideoRef = useRef<HTMLVideoElement | null>(null);
-  const usingBgmVideoRef = useRef(false);
+  const ytBgmRef = useRef<YouTubeBgmHandle | null>(null);
+  const ytFailedRef = useRef(false);
+  const wantsMusicRef = useRef(false);
 
   // Lock page scroll until the intro ribbon gate finishes unfolding
   useEffect(() => {
@@ -31,63 +33,59 @@ export const App: React.FC = () => {
     };
   }, [introDone]);
 
-  const startMusic = async (): Promise<boolean> => {
-    const bgmEl = bgmVideoRef.current;
-    if (bgmEl && bgmEl.error === null) {
-      try {
-        bgmEl.volume = 0.55;
-        await bgmEl.play();
-        usingBgmVideoRef.current = true;
+  const startMusic = useCallback(async (): Promise<boolean> => {
+    wantsMusicRef.current = true;
+    if (!ytFailedRef.current && ytBgmRef.current) {
+      const ok = ytBgmRef.current.play();
+      if (ok) {
+        setIsMusicPlaying(true);
         return true;
-      } catch {
-        // File may not exist yet or playback blocked; fall back to ambient engine
       }
     }
-    usingBgmVideoRef.current = false;
-    return weddingAudio.play(weddingData.media.musicTrack);
-  };
-
-  const stopMusic = () => {
-    if (usingBgmVideoRef.current && bgmVideoRef.current) {
-      bgmVideoRef.current.pause();
-    }
-    weddingAudio.pause();
-  };
-
-  const handleUnfoldStart = async () => {
-    setIntroStarted(true);
-    const started = await startMusic();
+    const started = await weddingAudio.play(weddingData.media.musicTrack);
     setIsMusicPlaying(started);
+    return started;
+  }, []);
+
+  const stopMusic = useCallback(() => {
+    wantsMusicRef.current = false;
+    ytBgmRef.current?.pause();
+    weddingAudio.pause();
+    setIsMusicPlaying(false);
+  }, []);
+
+  const handleYouTubeUnavailable = useCallback(() => {
+    ytFailedRef.current = true;
+    if (wantsMusicRef.current) {
+      void weddingAudio.play(weddingData.media.musicTrack).then((started) => {
+        setIsMusicPlaying(started);
+      });
+    }
+  }, []);
+
+  const handleUnfoldStart = () => {
+    setIntroStarted(true);
+    void startMusic();
   };
 
-  const handleToggleAudio = async () => {
+  const handleToggleAudio = () => {
     if (isMusicPlaying) {
       stopMusic();
-      setIsMusicPlaying(false);
     } else {
-      const started = await startMusic();
-      setIsMusicPlaying(started);
+      void startMusic();
     }
   };
 
   return (
     <div className="invitation-page">
-      {/* Hidden looping BGM video element matching reference structure */}
-      <video
-        ref={bgmVideoRef}
-        src={weddingData.media.bgmVideo}
-        loop
-        playsInline
-        preload="auto"
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          width: '1px',
-          height: '1px',
-          opacity: 0.001,
-          pointerEvents: 'none',
-          zIndex: -1,
-        }}
+      {/* Hidden YouTube BGM player: Madhaniya (0:50 to 2:00 seamless loop) */}
+      <YouTubeBgmPlayer
+        ref={ytBgmRef}
+        videoId={weddingData.bgm.youtubeVideoId}
+        startSeconds={weddingData.bgm.startSeconds}
+        endSeconds={weddingData.bgm.endSeconds}
+        onPlayStateChange={setIsMusicPlaying}
+        onUnavailable={handleYouTubeUnavailable}
       />
 
       {!introDone && (
