@@ -1,11 +1,14 @@
 import React from 'react';
 import { Instagram } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
+import { useInView } from '../hooks/useInView';
 
 export const FooterSection: React.FC = () => {
+  const { ref, inView } = useInView<HTMLDivElement>(0.16);
+
   return (
     <section id="instagram" className="footer-section">
-      <div className="insta-card">
+      <div ref={ref} className={`insta-card reveal-fade-up ${inView ? 'in-view' : ''}`}>
         <p className="insta-eyebrow">FOLLOW OUR CELEBRATIONS</p>
         <h3 className="insta-hashtag">{weddingData.instagram.hashtag}</h3>
         <p className="insta-desc">

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Check, Feather, Heart, Send } from 'lucide-react';
+import { Check, Feather, HeartHandshake, Send } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
 import { LotusDivider } from './Ornaments';
+import { useInView } from '../hooks/useInView';
 
 interface RsvpSubmission {
   fullName: string;
@@ -16,6 +17,8 @@ interface RsvpSubmission {
 const STORAGE_KEY = 'vruneel_wedding_rsvp_v1';
 
 export const RsvpSection: React.FC = () => {
+  const { ref: revealRef, inView } = useInView<HTMLDivElement>(0.12);
+
   const [savedRsvp, setSavedRsvp] = useState<RsvpSubmission | null>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -71,209 +74,248 @@ export const RsvpSection: React.FC = () => {
 
   return (
     <section id="rsvp" className="rsvp-section">
-      <div className="rsvp-header">
-        <p className="eyebrow-rose">RSVP</p>
-        <h2 className="rsvp-title">Kindly Respond</h2>
-        <LotusDivider variant="rose" />
-        <p className="rsvp-deadline">
-          Please confirm your presence by {weddingData.dates.rsvpDeadline}
-        </p>
-      </div>
+      <div
+        id="section-rsvp"
+        ref={revealRef}
+        className={`rsvp-dreamy-wrap reveal-fade-up ${inView ? 'in-view' : ''}`}
+      >
+        <div className="section-header rsvp-header">
+          <div className="rsvp-botanical-crest" aria-hidden="true">
+            <svg viewBox="0 0 120 48" fill="none" width="110" height="44">
+              <path
+                d="M12 30 Q34 12 46 28"
+                stroke="#6c874c"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M108 30 Q86 12 74 28"
+                stroke="#6c874c"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+              <rect
+                x="40"
+                y="12"
+                width="40"
+                height="26"
+                rx="5"
+                fill="#fffaf0"
+                stroke="#c88930"
+                strokeWidth="1.3"
+              />
+              <path d="M40 14 L60 27 L80 14" stroke="#c88930" strokeWidth="1.2" fill="none" />
+              <circle cx="60" cy="24" r="4.5" fill="#e8587a" />
+              <circle cx="24" cy="22" r="4" fill="#f3a8ba" />
+              <circle cx="96" cy="22" r="4" fill="#f3a8ba" />
+            </svg>
+          </div>
+          <span className="section-eyebrow rsvp-eyebrow">Kindly Respond</span>
+          <h2 className="section-heading rsvp-title">R.S.V.P</h2>
+          <LotusDivider variant="rose" />
+          <p className="section-subtitle rsvp-deadline">
+            Please confirm your presence by {weddingData.dates.rsvpDeadline}
+          </p>
+        </div>
 
-      <div className="rsvp-card">
-        {/* Delicate floral top-left accent matching screenshot */}
-        <svg
-          className="rsvp-corner-flourish"
-          viewBox="0 0 80 80"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            d="M10 68 C16 40, 34 22, 68 12"
-            stroke="#8ea87f"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          />
-          <circle cx="24" cy="40" r="4.5" fill="#efa2b7" />
-          <circle cx="24" cy="40" r="1.8" fill="#fff5cc" />
-          <circle cx="42" cy="24" r="4" fill="#eec46e" />
-          <circle cx="42" cy="24" r="1.5" fill="#ffffff" />
-        </svg>
+        <div className="rsvp-dreamy-glass-card rsvp-card">
+          <svg
+            viewBox="0 0 72 72"
+            fill="none"
+            className="rsvp-floral-corner rsvp-floral-tl"
+            aria-hidden="true"
+          >
+            <path d="M6 62 Q12 24 58 8" stroke="#78925a" strokeWidth="1.2" strokeOpacity="0.6" />
+            <circle cx="20" cy="26" r="5" fill="#f2a7b8" fillOpacity="0.7" />
+            <circle cx="34" cy="17" r="4" fill="#fffaf0" stroke="#dfb063" strokeWidth="0.9" />
+          </svg>
+          <svg
+            viewBox="0 0 72 72"
+            fill="none"
+            className="rsvp-floral-corner rsvp-floral-br"
+            aria-hidden="true"
+          >
+            <path d="M66 10 Q60 48 14 64" stroke="#78925a" strokeWidth="1.2" strokeOpacity="0.6" />
+            <circle cx="52" cy="46" r="5" fill="#f2a7b8" fillOpacity="0.7" />
+            <circle cx="38" cy="55" r="4" fill="#fffaf0" stroke="#dfb063" strokeWidth="0.9" />
+          </svg>
 
-        {savedRsvp ? (
-          <div className="rsvp-confirmation">
-            <div className="rsvp-confirm-icon">
-              <Check size={26} strokeWidth={2.4} />
-            </div>
-            <h3 className="rsvp-confirm-title">
-              {savedRsvp.attending === 'accept'
-                ? 'Thank You, See You Soon!'
-                : 'Thank You for Letting Us Know'}
-            </h3>
-            <p className="rsvp-confirm-text">
-              {savedRsvp.attending === 'accept'
-                ? `We are overjoyed to celebrate with you, ${savedRsvp.fullName}! Your RSVP for ${weddingData.bride.firstName} & ${weddingData.groom.firstName}'s wedding has been recorded.`
-                : `We will miss your presence, ${savedRsvp.fullName}, and cherish your warm blessings for ${weddingData.bride.firstName} & ${weddingData.groom.firstName}.`}
-            </p>
-
-            <div className="rsvp-summary-box">
-              <div>
-                <strong>Guest:</strong> {savedRsvp.fullName}
+          {savedRsvp ? (
+            <div className="rsvp-confirmation">
+              <div className="rsvp-confirm-icon">
+                <Check size={26} strokeWidth={2.4} />
               </div>
-              <div>
-                <strong>Response:</strong>{' '}
-                {savedRsvp.attending === 'accept' ? 'Joyfully Accepts' : 'Regretfully Declines'}
-              </div>
-              {savedRsvp.attending === 'accept' && (
-                <>
-                  <div>
-                    <strong>Party Size:</strong> {savedRsvp.guests}
-                  </div>
-                  {savedRsvp.ceremonies.length > 0 && (
+              <h3 className="rsvp-confirm-title">
+                {savedRsvp.attending === 'accept'
+                  ? 'Thank You, See You Soon!'
+                  : 'Thank You for Letting Us Know'}
+              </h3>
+              <p className="rsvp-confirm-text">
+                {savedRsvp.attending === 'accept'
+                  ? `We are overjoyed to celebrate with you, ${savedRsvp.fullName}! Your RSVP for ${weddingData.bride.firstName} & ${weddingData.groom.firstName}'s wedding has been recorded.`
+                  : `We will miss your presence, ${savedRsvp.fullName}, and cherish your warm blessings for ${weddingData.bride.firstName} & ${weddingData.groom.firstName}.`}
+              </p>
+
+              <div className="rsvp-summary-box">
+                <div>
+                  <strong>Guest:</strong> {savedRsvp.fullName}
+                </div>
+                <div>
+                  <strong>Response:</strong>{' '}
+                  {savedRsvp.attending === 'accept' ? 'Joyfully Accepts' : 'Regretfully Declines'}
+                </div>
+                {savedRsvp.attending === 'accept' && (
+                  <>
                     <div>
-                      <strong>Ceremonies:</strong> {savedRsvp.ceremonies.join(', ')}
+                      <strong>Party Size:</strong> {savedRsvp.guests}
                     </div>
-                  )}
+                    {savedRsvp.ceremonies.length > 0 && (
+                      <div>
+                        <strong>Ceremonies:</strong> {savedRsvp.ceremonies.join(', ')}
+                      </div>
+                    )}
+                  </>
+                )}
+                {savedRsvp.notes && (
+                  <div>
+                    <strong>Note:</strong> {savedRsvp.notes}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="rsvp-edit-btn"
+                onClick={() => setSavedRsvp(null)}
+              >
+                Update Response
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate>
+              <div className="field-group form-group">
+                <label htmlFor="rsvp-name" className="field-label dreamy-label form-label">
+                  <Feather size={12} />
+                  <span>Your Full Name *</span>
+                </label>
+                <input
+                  id="rsvp-name"
+                  type="text"
+                  className="dreamy-input form-input"
+                  placeholder="Enter your name or family name"
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (error) setError('');
+                  }}
+                  required
+                />
+              </div>
+
+              {error && <p className="rsvp-error">{error}</p>}
+
+              <div className="field-group form-group">
+                <label htmlFor="rsvp-contact" className="field-label dreamy-label form-label">
+                  <span>Phone or Email</span>
+                </label>
+                <input
+                  id="rsvp-contact"
+                  type="text"
+                  className="dreamy-input form-input"
+                  placeholder="+91 98XXX XXXXX or email@example.com"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                />
+              </div>
+
+              <div className="field-group form-group">
+                <span className="field-label dreamy-label form-label">
+                  <HeartHandshake size={12} />
+                  <span>Will You Join Us?</span>
+                </span>
+                <div className="chip-grid pill-group">
+                  <button
+                    type="button"
+                    className={`dreamy-chip pill-option ${attending === 'accept' ? 'selected is-active' : ''}`}
+                    onClick={() => setAttending('accept')}
+                  >
+                    Joyfully Accepts
+                  </button>
+                  <button
+                    type="button"
+                    className={`dreamy-chip pill-option ${attending === 'decline' ? 'selected is-active' : ''}`}
+                    onClick={() => setAttending('decline')}
+                  >
+                    Regretfully Declines
+                  </button>
+                </div>
+              </div>
+
+              {attending === 'accept' && (
+                <>
+                  <div className="field-group form-group">
+                    <label htmlFor="rsvp-guests" className="field-label dreamy-label form-label">
+                      <span>Number of Guests</span>
+                    </label>
+                    <select
+                      id="rsvp-guests"
+                      className="dreamy-input form-select"
+                      value={guests}
+                      onChange={(e) => setGuests(e.target.value)}
+                    >
+                      <option value="1 Guest">1 Guest</option>
+                      <option value="2 Guests">2 Guests</option>
+                      <option value="3 Guests">3 Guests</option>
+                      <option value="4 Guests">4 Guests</option>
+                      <option value="5 Guests">5 Guests</option>
+                      <option value="6+ Guests">6+ Guests</option>
+                    </select>
+                  </div>
+
+                  <div className="field-group form-group">
+                    <span className="field-label dreamy-label form-label">
+                      <span>Ceremonies Attending</span>
+                    </span>
+                    <div className="chip-grid pill-group">
+                      {weddingData.events.map((event) => {
+                        const active = ceremonies.includes(event.label);
+                        return (
+                          <button
+                            key={event.id}
+                            type="button"
+                            className={`dreamy-chip pill-option ${active ? 'selected is-active' : ''}`}
+                            onClick={() => toggleCeremony(event.label)}
+                          >
+                            {event.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </>
               )}
-              {savedRsvp.notes && (
-                <div>
-                  <strong>Note:</strong> {savedRsvp.notes}
-                </div>
-              )}
-            </div>
 
-            <button
-              type="button"
-              className="rsvp-edit-btn"
-              onClick={() => setSavedRsvp(null)}
-            >
-              Update Response
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="form-group">
-              <label htmlFor="rsvp-name" className="form-label">
-                <Feather size={12} />
-                <span>YOUR FULL NAME *</span>
-              </label>
-              <input
-                id="rsvp-name"
-                type="text"
-                className="form-input"
-                placeholder="Enter your name or family name"
-                value={fullName}
-                onChange={(e) => {
-                  setFullName(e.target.value);
-                  if (error) setError('');
-                }}
-                required
-              />
-            </div>
-
-            {error && <p className="rsvp-error">{error}</p>}
-
-            <div className="form-group">
-              <label htmlFor="rsvp-contact" className="form-label">
-                <span>PHONE OR EMAIL</span>
-              </label>
-              <input
-                id="rsvp-contact"
-                type="text"
-                className="form-input"
-                placeholder="+91 98XXX XXXXX or email@example.com"
-                value={contact}
-                onChange={(e) => setContact(e.target.value)}
-              />
-            </div>
-
-            <div className="form-group">
-              <span className="form-label">
-                <Heart size={12} />
-                <span>WILL YOU JOIN US?</span>
-              </span>
-              <div className="pill-group">
-                <button
-                  type="button"
-                  className={`pill-option ${attending === 'accept' ? 'is-active' : ''}`}
-                  onClick={() => setAttending('accept')}
-                >
-                  Joyfully Accepts
-                </button>
-                <button
-                  type="button"
-                  className={`pill-option ${attending === 'decline' ? 'is-active' : ''}`}
-                  onClick={() => setAttending('decline')}
-                >
-                  Regretfully Declines
-                </button>
+              <div className="field-group form-group">
+                <label htmlFor="rsvp-notes" className="field-label dreamy-label form-label">
+                  <span>Dietary Preferences or Arrival Note</span>
+                </label>
+                <textarea
+                  id="rsvp-notes"
+                  rows={2}
+                  className="dreamy-input form-textarea"
+                  placeholder="Dietary preferences, arrival details, or special note..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
               </div>
-            </div>
 
-            {attending === 'accept' && (
-              <>
-                <div className="form-group">
-                  <label htmlFor="rsvp-guests" className="form-label">
-                    <span>NUMBER OF GUESTS</span>
-                  </label>
-                  <select
-                    id="rsvp-guests"
-                    className="form-select"
-                    value={guests}
-                    onChange={(e) => setGuests(e.target.value)}
-                  >
-                    <option value="1 Guest">1 Guest</option>
-                    <option value="2 Guests">2 Guests</option>
-                    <option value="3 Guests">3 Guests</option>
-                    <option value="4 Guests">4 Guests</option>
-                    <option value="5+ Guests">5+ Guests</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <span className="form-label">
-                    <span>CEREMONIES ATTENDING</span>
-                  </span>
-                  <div className="pill-group">
-                    {weddingData.events.map((event) => {
-                      const active = ceremonies.includes(event.label);
-                      return (
-                        <button
-                          key={event.id}
-                          type="button"
-                          className={`pill-option ${active ? 'is-active' : ''}`}
-                          onClick={() => toggleCeremony(event.label)}
-                        >
-                          {event.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-
-            <div className="form-group">
-              <label htmlFor="rsvp-notes" className="form-label">
-                <span>DIETARY PREFERENCES OR ARRIVAL NOTE</span>
-              </label>
-              <textarea
-                id="rsvp-notes"
-                className="form-textarea"
-                placeholder="Dietary preferences, arrival details, or special note..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </div>
-
-            <button type="submit" className="rsvp-submit-btn">
-              <Send size={15} strokeWidth={2} />
-              <span>CONFIRM ATTENDANCE</span>
-            </button>
-          </form>
-        )}
+              <button type="submit" className="dreamy-submit-btn rsvp-submit-btn">
+                <Send size={15} strokeWidth={2} />
+                <span>Confirm Attendance</span>
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </section>
   );

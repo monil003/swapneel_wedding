@@ -71,59 +71,79 @@ export const LotusCrest: React.FC<{ className?: string }> = ({ className = '' })
 export const LotusDivider: React.FC<{ variant?: 'gold' | 'rose' | 'blue' }> = ({
   variant = 'gold',
 }) => {
+  const gradId = `lotusGold-${variant}`;
   const lineColor =
     variant === 'gold'
       ? 'rgba(235, 202, 134, 0.65)'
       : variant === 'rose'
         ? 'rgba(196, 152, 92, 0.52)'
         : 'rgba(194, 156, 98, 0.55)';
-  const strokeColor = variant === 'gold' ? '#ebd08f' : '#cca15a';
 
   return (
     <div className="lotus-divider" aria-hidden="true">
       <span
-        className="lotus-divider-line"
+        className="lotus-divider-line lotus-line lotus-line-left"
         style={{ background: `linear-gradient(90deg, transparent, ${lineColor})` }}
       />
       <svg
-        width="26"
-        height="18"
-        viewBox="0 0 28 20"
+        viewBox="0 0 64 32"
         fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="lotus-divider-icon"
+        className="lotus-divider-icon lotus-icon"
+        width="38"
+        height="20"
       >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="64" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFF5D6" />
+            <stop offset="50%" stopColor="#E6B65A" />
+            <stop offset="100%" stopColor="#B87A2C" />
+          </linearGradient>
+        </defs>
         <path
-          d="M14 2C16.2 6.5 16.4 11.8 14 16C11.6 11.8 11.8 6.5 14 2Z"
-          fill="rgba(235, 196, 120, 0.35)"
-          stroke={strokeColor}
-          strokeWidth="1.05"
+          d="M32 3 C36 10, 36 18, 32 23 C28 18, 28 10, 32 3 Z"
+          stroke={`url(#${gradId})`}
+          strokeWidth="1.4"
+          fill="#F4B6C2"
+          fillOpacity="0.35"
         />
         <path
-          d="M14 16C9.5 13 7 9.2 7.6 5.5C11 7.2 13 11 14 16Z"
-          fill="rgba(235, 196, 120, 0.2)"
-          stroke={strokeColor}
-          strokeWidth="0.95"
+          d="M31 22 C24 19, 21 12, 23 7 C27 10, 30 16, 31 22 Z"
+          stroke={`url(#${gradId})`}
+          strokeWidth="1.3"
+          fill="#F4B6C2"
+          fillOpacity="0.24"
         />
         <path
-          d="M14 16C18.5 13 21 9.2 20.4 5.5C17 7.2 15 11 14 16Z"
-          fill="rgba(235, 196, 120, 0.2)"
-          stroke={strokeColor}
-          strokeWidth="0.95"
+          d="M33 22 C40 19, 43 12, 41 7 C37 10, 34 16, 33 22 Z"
+          stroke={`url(#${gradId})`}
+          strokeWidth="1.3"
+          fill="#F4B6C2"
+          fillOpacity="0.24"
         />
         <path
-          d="M14 16C7.8 15.6 3.5 13.4 2.8 9.8C7.2 10.5 11 12.6 14 16Z"
-          stroke={strokeColor}
-          strokeWidth="0.85"
+          d="M29 23 C21 23, 15 18, 15 13 C20 14, 25 18, 29 23 Z"
+          stroke={`url(#${gradId})`}
+          strokeWidth="1.2"
+          fill={`url(#${gradId})`}
+          fillOpacity="0.16"
         />
         <path
-          d="M14 16C20.2 15.6 24.5 13.4 25.2 9.8C20.8 10.5 17 12.6 14 16Z"
-          stroke={strokeColor}
-          strokeWidth="0.85"
+          d="M35 23 C43 23, 49 18, 49 13 C44 14, 39 18, 35 23 Z"
+          stroke={`url(#${gradId})`}
+          strokeWidth="1.2"
+          fill={`url(#${gradId})`}
+          fillOpacity="0.16"
         />
+        <path
+          d="M18 25 Q32 29 46 25"
+          stroke={`url(#${gradId})`}
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+        <circle cx="32" cy="28.5" r="1.5" fill={`url(#${gradId})`} />
       </svg>
       <span
-        className="lotus-divider-line"
+        className="lotus-divider-line lotus-line lotus-line-right"
         style={{ background: `linear-gradient(90deg, ${lineColor}, transparent)` }}
       />
     </div>

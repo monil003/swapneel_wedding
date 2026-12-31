@@ -2,11 +2,14 @@ import React from 'react';
 import { Compass, ExternalLink, MapPin } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
 import { ToranGarland } from './Ornaments';
+import { useInView } from '../hooks/useInView';
 
 export const VenueSection: React.FC = () => {
+  const { ref: revealRef, inView } = useInView<HTMLDivElement>(0.14);
+
   return (
     <section id="venue" className="venue-section">
-      <div className="section-inner">
+      <div ref={revealRef} className={`section-inner reveal-fade-up ${inView ? 'in-view' : ''}`}>
         <p className="venue-eyebrow">
           <MapPin size={14} strokeWidth={2} />
           <span>DESTINATION VENUE</span>

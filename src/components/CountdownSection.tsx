@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
 import { LotusDivider, SideFloralVines, ToranGarland } from './Ornaments';
+import { useInView } from '../hooks/useInView';
 
 interface TimeLeft {
   days: number;
@@ -30,6 +31,7 @@ function traceHeartPath(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 export const CountdownSection: React.FC = () => {
+  const { ref: revealRef, inView } = useInView<HTMLDivElement>(0.15);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
   const scratchedPointsRef = useRef(0);
@@ -162,7 +164,7 @@ export const CountdownSection: React.FC = () => {
       <ToranGarland position="top" />
       <SideFloralVines />
 
-      <div className="section-inner">
+      <div ref={revealRef} className={`section-inner reveal-fade-up ${inView ? 'in-view' : ''}`}>
         <p className="eyebrow-rose">SAVE THE SACRED DATE</p>
         <h2 className="heading-rose">Countdown</h2>
         <LotusDivider variant="rose" />
