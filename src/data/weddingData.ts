@@ -91,6 +91,11 @@ export const weddingData = {
     hashtag: '#TheVruneelWedding',
     url: 'https://www.instagram.com/the_vruneel_wedding?fqnt=bXFjYzJ2d2U3ejhs&utm_source=qr',
   },
+  finale: {
+    quote:
+      'From the unfolding ribbon at dawn to seven vows beside the sunlit lake — thank you for being part of our forever.',
+    signOff: 'VRUNDA & SWAPNEEL • 18–19 FEBRUARY 2027',
+  },
   bgm: {
     youtubeVideoId: 'M-dsSdYJ-cw',
     startSeconds: 50,
@@ -104,6 +109,7 @@ export const weddingData = {
     heroBg: '/media/hero-bg.jpg',
     blushBg: '/media/blush-bg.jpg',
     blueBg: '/media/blue-bg.jpg',
+    finaleBg: '/media/finale-bg.jpg',
     bgmVideo: '/media/bgm-ve-haaniyaan.mp4',
     musicTrack: '/media/wedding-music.mp3',
   },

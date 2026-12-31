@@ -1,11 +1,10 @@
 import React from 'react';
 import { Instagram } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
-import { LotusDivider } from './Ornaments';
 
 export const FooterSection: React.FC = () => {
   return (
-    <footer className="footer-section">
+    <section id="instagram" className="footer-section">
       <div className="insta-card">
         <p className="insta-eyebrow">FOLLOW OUR CELEBRATIONS</p>
         <h3 className="insta-hashtag">{weddingData.instagram.hashtag}</h3>
@@ -23,14 +22,6 @@ export const FooterSection: React.FC = () => {
           <span>@{weddingData.instagram.handle}</span>
         </a>
       </div>
-
-      <LotusDivider variant="rose" />
-      <p className="footer-monogram">
-        {weddingData.bride.firstName} &amp; {weddingData.groom.firstName}
-      </p>
-      <p className="footer-meta">
-        {weddingData.dates.displayRange} • {weddingData.venue.name}
-      </p>
-    </footer>
+    </section>
   );
 };

@@ -11,6 +11,7 @@ import { VenueSection } from './components/VenueSection';
 import { InvitationScrollSection } from './components/InvitationScrollSection';
 import { RsvpSection } from './components/RsvpSection';
 import { FooterSection } from './components/FooterSection';
+import { FinaleSection } from './components/FinaleSection';
 import { YouTubeBgmHandle, YouTubeBgmPlayer } from './components/YouTubeBgmPlayer';
 
 export const App: React.FC = () => {
@@ -103,6 +104,7 @@ export const App: React.FC = () => {
         <InvitationScrollSection />
         <RsvpSection />
         <FooterSection />
+        <FinaleSection />
       </main>
 
       {introDone && <FloatingPetals />}
