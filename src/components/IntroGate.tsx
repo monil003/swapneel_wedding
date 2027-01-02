@@ -11,13 +11,14 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFading, setIsFading] = useState(false);
-  const playingRef = useRef(false);
+  const userTappedRef = useRef(false);
+  const previewCapturedRef = useRef(false);
   const finishedRef = useRef(false);
   const resumeCountRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
   const stallTimerRef = useRef<number | null>(null);
 
-  // Ensure legacy & modern iOS inline-muted attributes are explicitly set on the DOM node
+  // Set iOS muted + inline attributes and kick off a 1-frame muted preview so iOS paints the real video
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -26,9 +27,15 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', 'true');
-  }, []);
 
-  useEffect(() => {
+    // Trigger muted auto-preview so mobile Safari/Chrome decodes & displays frame 1 immediately
+    const previewPlay = video.play();
+    if (previewPlay && typeof previewPlay.catch === 'function') {
+      previewPlay.catch(() => {
+        // Low Power Mode or strict autoplay: will still play immediately on user tap
+      });
+    }
+
     return () => {
       if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
       if (stallTimerRef.current !== null) window.clearTimeout(stallTimerRef.current);
@@ -56,14 +63,24 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
     }, 780);
   };
 
+  const pauseAfterFirstFrame = () => {
+    if (userTappedRef.current || previewCapturedRef.current) return;
+    previewCapturedRef.current = true;
+    window.requestAnimationFrame(() => {
+      const video = videoRef.current;
+      if (video && !userTappedRef.current) {
+        video.pause();
+      }
+    });
+  };
+
   const handleTap = () => {
-    if (playingRef.current) return;
-    playingRef.current = true;
+    if (userTappedRef.current) return;
+    userTappedRef.current = true;
 
     const video = videoRef.current;
 
-    // 1. Call muted video.play() SYNCHRONOUSLY inside the user tap gesture FIRST
-    //    so iOS Safari / WhatsApp / Instagram in-app browsers never block or stall it.
+    // 1. Call muted video.play() synchronously inside the tap gesture FIRST
     if (video) {
       video.muted = true;
       video.defaultMuted = true;
@@ -73,7 +90,6 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
-          // Retry once after a tiny tick in case mobile Safari just finished loading metadata
           window.setTimeout(() => {
             if (finishedRef.current) return;
             video.muted = true;
@@ -92,11 +108,11 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
     // 2. Start background music inside the same user tap gesture
     onUnfoldStart();
 
-    // 3. Mobile stall watchdog (protects against iOS Low Power Mode or flaky cellular buffering)
+    // 3. Mobile stall watchdog
     retryTimerRef.current = window.setTimeout(() => {
       const v = videoRef.current;
       if (!v || finishedRef.current) return;
-      if (v.currentTime < 0.08) {
+      if (v.currentTime < 0.14) {
         v.muted = true;
         v.play().catch(() => {});
       }
@@ -105,7 +121,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
     stallTimerRef.current = window.setTimeout(() => {
       const v = videoRef.current;
       if (!v || finishedRef.current) return;
-      if (v.currentTime < 0.08) {
+      if (v.currentTime < 0.14) {
         finishIntro();
       }
     }, 4200);
@@ -113,8 +129,18 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
 
   const handleTimeUpdate = () => {
     const video = videoRef.current;
-    if (!video || !video.duration || !Number.isFinite(video.duration)) return;
-    if (video.currentTime > 0.15) {
+    if (!video) return;
+
+    // Before the user taps, freeze right on the opening frame of the real video
+    if (!userTappedRef.current) {
+      if (video.currentTime > 0.02) {
+        video.pause();
+      }
+      return;
+    }
+
+    if (!video.duration || !Number.isFinite(video.duration)) return;
+    if (video.currentTime > 0.18) {
       clearTimers();
     }
     if (video.duration - video.currentTime <= 0.35) {
@@ -123,10 +149,9 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
   };
 
   const handlePause = () => {
-    // On iOS Safari, starting the YouTube BGM iframe can briefly interrupt a playing <video>.
-    // Resume our muted intro video cleanly so it never freezes mid-unfold.
+    // Only auto-resume if the user already tapped to unfold (ignore our intentional frame-1 preview pause)
     const video = videoRef.current;
-    if (!video || !playingRef.current || finishedRef.current) return;
+    if (!video || !userTappedRef.current || finishedRef.current) return;
     if (video.ended || (video.duration && video.duration - video.currentTime <= 0.4)) {
       finishIntro();
       return;
@@ -138,19 +163,6 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
     }
   };
 
-  const handleLoadedData = () => {
-    // Paint the real video's opening frame immediately on mobile Safari without using #t= fragment
-    const video = videoRef.current;
-    if (!video || playingRef.current) return;
-    if (video.currentTime === 0) {
-      try {
-        video.currentTime = 0.04;
-      } catch {
-        // Ignore seek errors before ready
-      }
-    }
-  };
-
   return (
     <div className={`intro-gate-overlay ${isFading ? 'is-fading' : ''}`}>
       <div className="intro-gate-frame">
@@ -158,6 +170,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
           ref={videoRef}
           src={weddingData.media.introVideo}
           className="intro-video"
+          autoPlay
           muted
           playsInline
           preload="auto"
@@ -165,13 +178,12 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
           disablePictureInPicture
           disableRemotePlayback
           draggable={false}
-          onLoadedMetadata={handleLoadedData}
-          onLoadedData={handleLoadedData}
+          onPlaying={pauseAfterFirstFrame}
           onTimeUpdate={handleTimeUpdate}
           onPause={handlePause}
           onEnded={finishIntro}
           onError={() => {
-            if (playingRef.current) finishIntro();
+            if (userTappedRef.current) finishIntro();
           }}
         />
         <button

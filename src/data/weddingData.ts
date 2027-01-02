@@ -21,7 +21,7 @@ export const weddingData = {
     countdownTargetISO: '2027-02-18T09:00:00+05:30',
     displayRange: '18th & 19th February 2027',
     weddingDayDisplay: '19th February 2027',
-    rsvpDeadline: '1 February 2027',
+    rsvpDeadline: '31st January, 2027',
   },
   events: [
     {
@@ -93,8 +93,8 @@ export const weddingData = {
   },
   finale: {
     quote:
-      'From the unfolding ribbon at dawn to seven vows beside the sunlit lake — thank you for being part of our forever.',
-    signOff: 'VRUNDA & SWAPNEEL • 18–19 FEBRUARY 2027',
+      'From the vibrant colors of Haldi to the quiet promise of seven steps taken together—thank you for walking beside us as our forever begins.',
+    subNote: 'Kindly share your plans with us by 31st January, 2027',
   },
   rsvp: {
     recipientEmail: 'swapneelmodi@gmail.com',

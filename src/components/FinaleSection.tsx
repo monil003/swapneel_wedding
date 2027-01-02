@@ -18,7 +18,7 @@ export const FinaleSection: React.FC = () => {
       <div ref={ref} className={`finale-content reveal-fade-up ${inView ? 'in-view' : ''}`}>
         <LotusDivider variant="rose" />
         <p className="finale-quote">{weddingData.finale.quote}</p>
-        <p className="finale-signoff">{weddingData.finale.signOff}</p>
+        <p className="finale-subnote">{weddingData.finale.subNote}</p>
       </div>
     </section>
   );
