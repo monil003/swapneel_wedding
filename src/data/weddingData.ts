@@ -34,7 +34,7 @@ export const weddingData = {
     {
       id: 'gruah-shatak',
       title: 'GRUAH SHATAK',
-      label: 'Gruah Shatak',
+      label: 'Gruh Shatak',
       dateTime: '18th Feb • 3:00 PM',
       side: 'right',
     },
