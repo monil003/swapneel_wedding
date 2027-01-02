@@ -66,32 +66,71 @@ export const RsvpSection: React.FC = () => {
       attending === 'accept' ? 'Joyfully Accepts' : 'Regretfully Declines';
 
     let sheetSynced = false;
+    let syncError = '';
     const webAppUrl = weddingData.rsvp.googleSheetWebAppUrl.trim();
 
     if (webAppUrl) {
+      const payload = JSON.stringify({
+        timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+        fullName: trimmedName,
+        contact: trimmedContact || '-',
+        attending: responseLabel,
+        guests: selectedGuests,
+        ceremonies: selectedCeremonies.length > 0 ? selectedCeremonies.join(', ') : '-',
+        notes: trimmedNotes || '-',
+      });
+
       try {
-        // Sending text/plain with no-cors avoids Google Apps Script CORS preflight issues
-        // across all desktop & mobile browsers while reliably appending the row in doPost(e).
-        await fetch(webAppUrl, {
+        // text/plain is a CORS-safelisted simple request (no OPTIONS preflight),
+        // and Google Apps Script returns Access-Control-Allow-Origin: * on the 302 target
+        // when deployed with "Who has access: Anyone".
+        const res = await fetch(webAppUrl, {
           method: 'POST',
-          mode: 'no-cors',
+          redirect: 'follow',
           headers: {
             'Content-Type': 'text/plain;charset=utf-8',
           },
-          body: JSON.stringify({
-            timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
-            fullName: trimmedName,
-            contact: trimmedContact || '-',
-            attending: responseLabel,
-            guests: selectedGuests,
-            ceremonies: selectedCeremonies.length > 0 ? selectedCeremonies.join(', ') : '-',
-            notes: trimmedNotes || '-',
-          }),
+          body: payload,
         });
-        sheetSynced = true;
+
+        if (res.ok) {
+          const text = await res.text();
+          try {
+            const json = JSON.parse(text) as { status?: string; message?: string };
+            if (json.status === 'ok') {
+              sheetSynced = true;
+            } else {
+              syncError = json.message || 'Sheet script returned an error.';
+            }
+          } catch {
+            // If Google returned an HTML sign-in page, deployment access is likely not set to "Anyone"
+            syncError = 'Could not verify sheet save. Please check Apps Script access is set to Anyone.';
+          }
+        } else {
+          syncError = `Sheet endpoint returned status ${res.status}.`;
+        }
       } catch {
-        sheetSynced = false;
+        // Fallback: retry with no-cors in case a strict mobile browser/proxy blocked reading the redirect response
+        try {
+          await fetch(webAppUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8',
+            },
+            body: payload,
+          });
+          sheetSynced = true;
+        } catch {
+          syncError = 'Network error while saving RSVP. Please try again.';
+        }
       }
+    }
+
+    if (syncError) {
+      setError(syncError);
+      setIsSubmitting(false);
+      return;
     }
 
     const submission: RsvpSubmission = {
