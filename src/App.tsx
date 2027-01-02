@@ -15,7 +15,6 @@ import { FinaleSection } from './components/FinaleSection';
 import { YouTubeBgmHandle, YouTubeBgmPlayer } from './components/YouTubeBgmPlayer';
 
 export const App: React.FC = () => {
-  const [introStarted, setIntroStarted] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const ytBgmRef = useRef<YouTubeBgmHandle | null>(null);
@@ -65,7 +64,6 @@ export const App: React.FC = () => {
   }, []);
 
   const handleUnfoldStart = () => {
-    setIntroStarted(true);
     void startMusic();
   };
 
@@ -97,7 +95,7 @@ export const App: React.FC = () => {
       )}
 
       <main className="invitation-shell">
-        <HeroSection primeVideo={introStarted} />
+        <HeroSection primeVideo={introDone} />
         <CountdownSection />
         <EventScheduleSection />
         <VenueSection />

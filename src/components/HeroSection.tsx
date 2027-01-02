@@ -17,7 +17,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ primeVideo = false }) 
   const playPendingRef = useRef(false);
   const rafRef = useRef<number | null>(null);
 
-  // Prime video decoding on user tap so mobile Safari & desktop browsers allow instant playback
+  // Set iOS inline/muted attributes explicitly and prime decoding once intro completes
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', 'true');
+  }, []);
+
   useEffect(() => {
     if (!primeVideo) return;
     const video = videoRef.current;
@@ -163,7 +173,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ primeVideo = false }) 
       <div className="hero-sticky-stage">
         <video
           ref={videoRef}
-          src={`${weddingData.media.heroBoatVideo}#t=0.001`}
+          src={weddingData.media.heroBoatVideo}
           poster={weddingData.media.heroBg}
           className="hero-boat-video"
           playsInline

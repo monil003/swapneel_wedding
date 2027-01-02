@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
 
@@ -11,46 +11,146 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFading, setIsFading] = useState(false);
+  const playingRef = useRef(false);
   const finishedRef = useRef(false);
+  const resumeCountRef = useRef(0);
+  const retryTimerRef = useRef<number | null>(null);
+  const stallTimerRef = useRef<number | null>(null);
+
+  // Ensure legacy & modern iOS inline-muted attributes are explicitly set on the DOM node
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', 'true');
+  }, []);
+
+  useEffect(() => {
+    const handlePause = () => {
+    // On iOS Safari, starting the YouTube BGM iframe can briefly interrupt a playing <video>.
+    // Resume our muted intro video cleanly so it never freezes mid-unfold.
+    const video = videoRef.current;
+    if (!video || !playingRef.current || finishedRef.current) return;
+    if (video.ended || (video.duration && video.duration - video.currentTime <= 0.4)) {
+      finishIntro();
+      return;
+    }
+    if (resumeCountRef.current < 3) {
+      resumeCountRef.current += 1;
+      video.muted = true;
+      video.play().catch(() => {});
+    }
+  };
+
+  return () => {
+      if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
+      if (stallTimerRef.current !== null) window.clearTimeout(stallTimerRef.current);
+    };
+  }, []);
+
+  const clearTimers = () => {
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    if (stallTimerRef.current !== null) {
+      window.clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+  };
 
   const finishIntro = () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
+    clearTimers();
     setIsFading(true);
     window.setTimeout(() => {
       onComplete();
-    }, 820);
+    }, 780);
   };
 
-  const handleTap = async () => {
-    if (isPlaying) return;
-    setIsPlaying(true);
-    onUnfoldStart();
+  const handleTap = () => {
+    if (playingRef.current) return;
+    playingRef.current = true;
 
     const video = videoRef.current;
-    if (!video) {
+
+    // 1. Call muted video.play() SYNCHRONOUSLY inside the user tap gesture FIRST
+    //    so iOS Safari / WhatsApp / Instagram in-app browsers never block or stall it.
+    if (video) {
+      video.muted = true;
+      video.defaultMuted = true;
+      if (video.readyState === 0) {
+        video.load();
+      }
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          // Retry once after a tiny tick in case mobile Safari just finished loading metadata
+          window.setTimeout(() => {
+            if (finishedRef.current) return;
+            video.muted = true;
+            video.play().catch(() => {
+              finishIntro();
+            });
+          }, 180);
+        });
+      }
+    } else {
       finishIntro();
-      return;
     }
 
-    try {
-      video.currentTime = 0;
-      await video.play();
-    } catch {
-      try {
-        video.muted = true;
-        await video.play();
-      } catch {
-        window.setTimeout(finishIntro, 900);
+    setIsPlaying(true);
+
+    // 2. Start background music inside the same user tap gesture
+    onUnfoldStart();
+
+    // 3. Mobile stall watchdog (protects against iOS Low Power Mode or flaky cellular buffering)
+    retryTimerRef.current = window.setTimeout(() => {
+      const v = videoRef.current;
+      if (!v || finishedRef.current) return;
+      if (v.currentTime < 0.08) {
+        v.muted = true;
+        v.play().catch(() => {});
       }
-    }
+    }, 1600);
+
+    stallTimerRef.current = window.setTimeout(() => {
+      const v = videoRef.current;
+      if (!v || finishedRef.current) return;
+      if (v.currentTime < 0.08) {
+        finishIntro();
+      }
+    }, 4200);
   };
 
   const handleTimeUpdate = () => {
     const video = videoRef.current;
-    if (!video || !video.duration) return;
+    if (!video || !video.duration || !Number.isFinite(video.duration)) return;
+    if (video.currentTime > 0.15) {
+      clearTimers();
+    }
     if (video.duration - video.currentTime <= 0.35) {
       finishIntro();
+    }
+  };
+
+  const handlePause = () => {
+    // On iOS Safari, starting the YouTube BGM iframe can briefly interrupt a playing <video>.
+    // Resume our muted intro video cleanly so it never freezes mid-unfold.
+    const video = videoRef.current;
+    if (!video || !playingRef.current || finishedRef.current) return;
+    if (video.ended || (video.duration && video.duration - video.currentTime <= 0.4)) {
+      finishIntro();
+      return;
+    }
+    if (resumeCountRef.current < 3) {
+      resumeCountRef.current += 1;
+      video.muted = true;
+      video.play().catch(() => {});
     }
   };
 
@@ -59,8 +159,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
       <div className="intro-gate-frame">
         <video
           ref={videoRef}
-          src={`${weddingData.media.introVideo}#t=0.001`}
+          src={weddingData.media.introVideo}
+          poster={weddingData.media.introPoster}
           className="intro-video"
+          muted
           playsInline
           preload="auto"
           controlsList="nodownload noplaybackrate"
@@ -68,9 +170,10 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
           disableRemotePlayback
           draggable={false}
           onTimeUpdate={handleTimeUpdate}
+          onPause={handlePause}
           onEnded={finishIntro}
           onError={() => {
-            if (isPlaying) finishIntro();
+            if (playingRef.current) finishIntro();
           }}
         />
         <button
