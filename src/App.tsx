@@ -38,7 +38,6 @@ export const App: React.FC = () => {
     if (!ytFailedRef.current && ytBgmRef.current) {
       const ok = ytBgmRef.current.play();
       if (ok) {
-        setIsMusicPlaying(true);
         return true;
       }
     }

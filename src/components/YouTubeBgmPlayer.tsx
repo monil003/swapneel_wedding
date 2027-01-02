@@ -18,6 +18,7 @@ interface YTPlayer {
   pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
   getCurrentTime: () => number;
+  getPlayerState?: () => number;
   mute: () => void;
   unMute: () => void;
   setVolume: (volume: number) => void;
@@ -76,12 +77,27 @@ function loadYouTubeIframeAPI(): Promise<YTNamespace> {
       }
     };
 
+    // Fallback poll in case <script src="...iframe_api"> already finished right before our callback attached
+    const poll = window.setInterval(() => {
+      if (window.YT && window.YT.Player) {
+        window.clearInterval(poll);
+        resolve(window.YT);
+      }
+    }, 80);
+
+    window.setTimeout(() => {
+      window.clearInterval(poll);
+    }, 10000);
+
     const existing = document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
     if (!existing) {
       const script = document.createElement('script');
       script.src = 'https://www.youtube.com/iframe_api';
       script.async = true;
-      script.onerror = () => reject(new Error('Failed to load YouTube IFrame API'));
+      script.onerror = () => {
+        window.clearInterval(poll);
+        reject(new Error('Failed to load YouTube IFrame API'));
+      };
       document.head.appendChild(script);
     }
   });
@@ -94,19 +110,19 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
     const containerRef = useRef<HTMLDivElement | null>(null);
     const playerRef = useRef<YTPlayer | null>(null);
     const isReadyRef = useRef(false);
+    const isPlayingRef = useRef(false);
     const failedRef = useRef(false);
     const pendingPlayRef = useRef(false);
     const wantsPlayRef = useRef(false);
     const loopIntervalRef = useRef<number | null>(null);
     const lastSeekAtRef = useRef<number>(0);
 
-    const enforceRangeAndVolume = (player: YTPlayer) => {
+    const enforceRange = (player: YTPlayer) => {
       const now = Date.now();
       const t = player.getCurrentTime?.() ?? 0;
 
-      // If YouTube started before startSeconds (e.g. at 0:00), keep muted briefly and seek to startSeconds
+      // Keep strictly within [startSeconds, endSeconds] without muting (which breaks iOS audio unlock)
       if (t < startSeconds - 0.6) {
-        player.mute();
         if (now - lastSeekAtRef.current > 450) {
           lastSeekAtRef.current = now;
           player.seekTo(startSeconds, true);
@@ -114,33 +130,25 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
         return;
       }
 
-      // Loop back seamlessly once reaching endSeconds
       if (t >= endSeconds) {
         if (now - lastSeekAtRef.current > 450) {
           lastSeekAtRef.current = now;
           player.seekTo(startSeconds, true);
           player.playVideo();
         }
-        return;
       }
-
-      // Inside valid [startSeconds, endSeconds] window: unmute cleanly
-      player.unMute();
-      player.setVolume(70);
     };
 
     const startSegmentPlayback = (player: YTPlayer) => {
       try {
+        // Call unMute + setVolume + seekTo + playVideo SYNCHRONOUSLY inside user gesture
+        player.unMute();
+        player.setVolume(75);
         const current = player.getCurrentTime?.() ?? 0;
         const inWindow = current >= startSeconds - 0.6 && current < endSeconds - 0.5;
         if (!inWindow) {
-          // Mute briefly while seeking so 0:00 never blips audibly before jumping to startSeconds
-          player.mute();
           lastSeekAtRef.current = Date.now();
           player.seekTo(startSeconds, true);
-        } else {
-          player.unMute();
-          player.setVolume(70);
         }
         player.playVideo();
       } catch {
@@ -162,6 +170,7 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
       pause: () => {
         wantsPlayRef.current = false;
         pendingPlayRef.current = false;
+        isPlayingRef.current = false;
         if (isReadyRef.current && playerRef.current) {
           try {
             playerRef.current.pauseVideo();
@@ -171,6 +180,24 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
         }
       },
     }));
+
+    // Safety net: if user tapped "Unfold" before YouTube finished initializing so the browser blocked
+    // the async onReady playVideo(), unlock playback synchronously on their very next touch/click!
+    useEffect(() => {
+      const unlockOnNextGesture = () => {
+        if (!wantsPlayRef.current || isPlayingRef.current || failedRef.current) return;
+        if (isReadyRef.current && playerRef.current) {
+          startSegmentPlayback(playerRef.current);
+        }
+      };
+
+      window.addEventListener('pointerdown', unlockOnNextGesture, { passive: true });
+      window.addEventListener('touchstart', unlockOnNextGesture, { passive: true });
+      return () => {
+        window.removeEventListener('pointerdown', unlockOnNextGesture);
+        window.removeEventListener('touchstart', unlockOnNextGesture);
+      };
+    }, [startSeconds, endSeconds]);
 
     useEffect(() => {
       let cancelled = false;
@@ -184,8 +211,8 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
           containerRef.current.appendChild(playerHost);
 
           playerRef.current = new YT.Player(playerHost, {
-            width: 1,
-            height: 1,
+            width: 240,
+            height: 135,
             videoId,
             playerVars: {
               autoplay: 0,
@@ -204,7 +231,7 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
               onReady: ({ target }) => {
                 if (cancelled) return;
                 isReadyRef.current = true;
-                if (pendingPlayRef.current) {
+                if (pendingPlayRef.current || wantsPlayRef.current) {
                   pendingPlayRef.current = false;
                   startSegmentPlayback(target);
                 }
@@ -212,15 +239,18 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
               onStateChange: ({ data, target }) => {
                 if (cancelled) return;
                 if (data === YT.PlayerState.PLAYING) {
+                  isPlayingRef.current = true;
                   onPlayStateChange(true);
-                  enforceRangeAndVolume(target);
+                  target.unMute();
+                  target.setVolume(75);
+                  enforceRange(target);
 
                   if (loopIntervalRef.current !== null) {
                     window.clearInterval(loopIntervalRef.current);
                   }
                   loopIntervalRef.current = window.setInterval(() => {
                     if (!wantsPlayRef.current) return;
-                    enforceRangeAndVolume(target);
+                    enforceRange(target);
                   }, 180);
                 } else if (data === YT.PlayerState.ENDED) {
                   if (wantsPlayRef.current) {
@@ -228,9 +258,11 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
                     target.seekTo(startSeconds, true);
                     target.playVideo();
                   } else {
+                    isPlayingRef.current = false;
                     onPlayStateChange(false);
                   }
                 } else if (data === YT.PlayerState.PAUSED) {
+                  isPlayingRef.current = false;
                   onPlayStateChange(false);
                 }
               },
@@ -238,6 +270,7 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
                 if (cancelled) return;
                 failedRef.current = true;
                 isReadyRef.current = false;
+                isPlayingRef.current = false;
                 onUnavailable();
               },
             },
@@ -262,6 +295,7 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
         }
         playerRef.current = null;
         isReadyRef.current = false;
+        isPlayingRef.current = false;
       };
     }, [videoId, startSeconds, endSeconds]);
 
@@ -271,9 +305,11 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
         aria-hidden="true"
         style={{
           position: 'fixed',
-          width: '1px',
-          height: '1px',
-          opacity: 0.001,
+          left: '-9999px',
+          bottom: 0,
+          width: '240px',
+          height: '135px',
+          opacity: 0.01,
           pointerEvents: 'none',
           zIndex: -1,
           overflow: 'hidden',

@@ -15,9 +15,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ primeVideo = false }) 
   const targetTimeRef = useRef(0);
   const smoothedRateRef = useRef(1);
   const playPendingRef = useRef(false);
+  const previewCapturedRef = useRef(false);
+  const userActiveRef = useRef(false);
   const rafRef = useRef<number | null>(null);
 
-  // Set iOS inline/muted attributes explicitly and prime decoding once intro completes
+  // Decode & freeze frame 1 of hero-boat.mp4 immediately on mount so there is NEVER a poster flash
+  // when intro-gate.mp4 fades out into the hero section.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -26,12 +29,20 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ primeVideo = false }) 
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', 'true');
+
+    const preview = video.play();
+    if (preview && typeof preview.catch === 'function') {
+      preview.catch(() => {
+        // Will decode once primeVideo triggers or scroll starts
+      });
+    }
   }, []);
 
   useEffect(() => {
     if (!primeVideo) return;
+    userActiveRef.current = true;
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || previewCapturedRef.current) return;
 
     const prime = async () => {
       try {
@@ -39,12 +50,29 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ primeVideo = false }) 
         await video.play();
         video.pause();
         video.currentTime = 0;
+        previewCapturedRef.current = true;
       } catch {
         // Browser will still allow playback once ready
       }
     };
     void prime();
   }, [primeVideo]);
+
+  const handlePreviewPlaying = () => {
+    if (previewCapturedRef.current || userActiveRef.current) return;
+    previewCapturedRef.current = true;
+    window.requestAnimationFrame(() => {
+      const video = videoRef.current;
+      if (video && targetTimeRef.current < 0.03) {
+        video.pause();
+        try {
+          video.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      }
+    });
+  };
 
   // Buttery 60fps scroll-driven boat animation:
   // - Forward scrolling uses native hardware-decoded playback with smoothly damped playbackRate
@@ -174,8 +202,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ primeVideo = false }) 
         <video
           ref={videoRef}
           src={weddingData.media.heroBoatVideo}
-          poster={weddingData.media.heroBg}
           className="hero-boat-video"
+          autoPlay
           playsInline
           muted
           preload="auto"
@@ -183,6 +211,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ primeVideo = false }) 
           disablePictureInPicture
           disableRemotePlayback
           draggable={false}
+          onPlaying={handlePreviewPlaying}
         />
 
         <div className="hero-vignette" aria-hidden="true" />
