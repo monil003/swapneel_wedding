@@ -3,7 +3,7 @@ export interface WeddingEvent {
   title: string;
   label: string;
   dateTime: string;
-  venue: string;
+  venue?: string;
   side: 'left' | 'right';
 }
 
@@ -29,7 +29,6 @@ export const weddingData = {
       title: 'HALDI',
       label: 'Haldi',
       dateTime: '18th Feb • 9:00 AM',
-      venue: 'Chandanvan Resort',
       side: 'left',
     },
     {
@@ -37,7 +36,6 @@ export const weddingData = {
       title: 'GRUAH SHATAK',
       label: 'Gruah Shatak',
       dateTime: '18th Feb • 3:00 PM',
-      venue: 'Chandanvan Resort',
       side: 'right',
     },
     {
@@ -45,7 +43,6 @@ export const weddingData = {
       title: 'SANGEET',
       label: 'Sangeet',
       dateTime: '18th Feb • 8:00 PM',
-      venue: 'Chandanvan Resort',
       side: 'left',
     },
     {
@@ -53,7 +50,6 @@ export const weddingData = {
       title: 'CARNIVAL',
       label: 'Carnival',
       dateTime: '19th Feb • 10:00 AM',
-      venue: 'Chandanvan Resort',
       side: 'right',
     },
     {
@@ -61,7 +57,6 @@ export const weddingData = {
       title: 'WEDDING',
       label: 'Wedding',
       dateTime: '19th Feb • 9:00 PM',
-      venue: 'Chandanvan Resort',
       side: 'left',
     },
   ] as WeddingEvent[],
@@ -97,7 +92,11 @@ export const weddingData = {
     subNote: 'Kindly share your plans with us by 31st January, 2027',
   },
   rsvp: {
-    recipientEmail: 'swapneelmodi@gmail.com',
+    spreadsheetId: '1-DSdgV_bBKLfPGRYBDoffrv9ur9KyY5Qo132Gpe6iMA',
+    spreadsheetUrl:
+      'https://docs.google.com/spreadsheets/d/1-DSdgV_bBKLfPGRYBDoffrv9ur9KyY5Qo132Gpe6iMA/edit?gid=0#gid=0',
+    // Paste your deployed Google Apps Script Web App URL here (or set VITE_RSVP_SHEET_URL in Vercel)
+    googleSheetWebAppUrl: (import.meta.env.VITE_RSVP_SHEET_URL as string | undefined) ?? '',
   },
   bgm: {
     youtubeVideoId: 'M-dsSdYJ-cw',

@@ -134,7 +134,7 @@ export const EventScheduleSection: React.FC = () => {
                   <article className="event-card">
                     <h3 className="event-card-title">{event.title}</h3>
                     <p className="event-card-time">{event.dateTime}</p>
-                    <p className="event-card-venue">{event.venue}</p>
+                    {event.venue && <p className="event-card-venue">{event.venue}</p>}
                   </article>
                 </div>
               );

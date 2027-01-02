@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Feather, HeartHandshake, Loader2, Mail, Send } from 'lucide-react';
+import { Check, Feather, HeartHandshake, Loader2, Send } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
 import { LotusDivider } from './Ornaments';
 import { useInView } from '../hooks/useInView';
@@ -12,30 +12,10 @@ interface RsvpSubmission {
   ceremonies: string[];
   notes: string;
   submittedAt: string;
-  emailSent: boolean;
+  sheetSynced: boolean;
 }
 
 const STORAGE_KEY = 'vruneel_wedding_rsvp_v1';
-
-function buildMailtoHref(sub: RsvpSubmission): string {
-  const subject = encodeURIComponent(
-    `Wedding RSVP: ${sub.fullName} — ${weddingData.bride.firstName} & ${weddingData.groom.firstName}`
-  );
-  const lines = [
-    `Guest Name: ${sub.fullName}`,
-    `Phone / Email: ${sub.contact || 'Not provided'}`,
-    `Response: ${sub.attending === 'accept' ? 'Joyfully Accepts' : 'Regretfully Declines'}`,
-    ...(sub.attending === 'accept'
-      ? [
-          `Number of Guests: ${sub.guests}`,
-          `Ceremonies Attending: ${sub.ceremonies.length > 0 ? sub.ceremonies.join(', ') : 'None selected'}`,
-        ]
-      : []),
-    `Dietary / Arrival Note: ${sub.notes || 'None'}`,
-  ];
-  const body = encodeURIComponent(lines.join('\n'));
-  return `mailto:${weddingData.rsvp.recipientEmail}?subject=${subject}&body=${body}`;
-}
 
 export const RsvpSection: React.FC = () => {
   const { ref: revealRef, inView } = useInView<HTMLDivElement>(0.12);
@@ -85,44 +65,33 @@ export const RsvpSection: React.FC = () => {
     const responseLabel =
       attending === 'accept' ? 'Joyfully Accepts' : 'Regretfully Declines';
 
-    let emailSent = false;
+    let sheetSynced = false;
+    const webAppUrl = weddingData.rsvp.googleSheetWebAppUrl.trim();
 
-    try {
-      const payload: Record<string, string> = {
-        _subject: `Wedding RSVP: ${trimmedName} — ${weddingData.bride.firstName} & ${weddingData.groom.firstName}`,
-        _template: 'table',
-        _captcha: 'false',
-        'Guest Name': trimmedName,
-        'Phone or Email': trimmedContact || 'Not provided',
-        'Will You Join Us': responseLabel,
-        'Number of Guests': selectedGuests,
-        'Ceremonies Attending':
-          selectedCeremonies.length > 0 ? selectedCeremonies.join(', ') : 'None',
-        'Dietary Preferences or Arrival Note': trimmedNotes || 'None',
-      };
-
-      // Attach _replyto automatically if guest entered an email address
-      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedContact)) {
-        payload._replyto = trimmedContact;
-      }
-
-      const res = await fetch(
-        `https://formsubmit.co/ajax/${encodeURIComponent(weddingData.rsvp.recipientEmail)}`,
-        {
+    if (webAppUrl) {
+      try {
+        // Sending text/plain with no-cors avoids Google Apps Script CORS preflight issues
+        // across all desktop & mobile browsers while reliably appending the row in doPost(e).
+        await fetch(webAppUrl, {
           method: 'POST',
+          mode: 'no-cors',
           headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
+            'Content-Type': 'text/plain;charset=utf-8',
           },
-          body: JSON.stringify(payload),
-        }
-      );
-
-      if (res.ok) {
-        emailSent = true;
+          body: JSON.stringify({
+            timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+            fullName: trimmedName,
+            contact: trimmedContact || '-',
+            attending: responseLabel,
+            guests: selectedGuests,
+            ceremonies: selectedCeremonies.length > 0 ? selectedCeremonies.join(', ') : '-',
+            notes: trimmedNotes || '-',
+          }),
+        });
+        sheetSynced = true;
+      } catch {
+        sheetSynced = false;
       }
-    } catch {
-      emailSent = false;
     }
 
     const submission: RsvpSubmission = {
@@ -133,7 +102,7 @@ export const RsvpSection: React.FC = () => {
       ceremonies: selectedCeremonies,
       notes: trimmedNotes,
       submittedAt: new Date().toISOString(),
-      emailSent,
+      sheetSynced,
     };
 
     try {
@@ -226,11 +195,7 @@ export const RsvpSection: React.FC = () => {
               </h3>
               <p className="rsvp-confirm-text">
                 {savedRsvp.attending === 'accept'
-                  ? `We are overjoyed to celebrate with you, ${savedRsvp.fullName}! Your RSVP has been ${
-                      savedRsvp.emailSent
-                        ? 'emailed to Vrunda & Swapneel.'
-                        : 'saved locally — tap below to send it via your email app as well.'
-                    }`
+                  ? `We are overjoyed to celebrate with you, ${savedRsvp.fullName}! Your RSVP for ${weddingData.bride.firstName} & ${weddingData.groom.firstName}'s wedding has been recorded.`
                   : `We will miss your presence, ${savedRsvp.fullName}, and cherish your warm blessings for ${weddingData.bride.firstName} & ${weddingData.groom.firstName}.`}
               </p>
 
@@ -262,13 +227,6 @@ export const RsvpSection: React.FC = () => {
               </div>
 
               <div className="rsvp-confirm-actions">
-                {!savedRsvp.emailSent && (
-                  <a href={buildMailtoHref(savedRsvp)} className="rsvp-submit-btn rsvp-mailto-btn">
-                    <Mail size={15} strokeWidth={2} />
-                    <span>Send via Email App</span>
-                  </a>
-                )}
-
                 <button
                   type="button"
                   className="rsvp-edit-btn"
@@ -411,7 +369,7 @@ export const RsvpSection: React.FC = () => {
                 {isSubmitting ? (
                   <>
                     <Loader2 size={15} strokeWidth={2.2} className="spin-icon" />
-                    <span>Sending RSVP...</span>
+                    <span>Saving RSVP...</span>
                   </>
                 ) : (
                   <>
