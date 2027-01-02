@@ -29,23 +29,7 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
   }, []);
 
   useEffect(() => {
-    const handlePause = () => {
-    // On iOS Safari, starting the YouTube BGM iframe can briefly interrupt a playing <video>.
-    // Resume our muted intro video cleanly so it never freezes mid-unfold.
-    const video = videoRef.current;
-    if (!video || !playingRef.current || finishedRef.current) return;
-    if (video.ended || (video.duration && video.duration - video.currentTime <= 0.4)) {
-      finishIntro();
-      return;
-    }
-    if (resumeCountRef.current < 3) {
-      resumeCountRef.current += 1;
-      video.muted = true;
-      video.play().catch(() => {});
-    }
-  };
-
-  return () => {
+    return () => {
       if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current);
       if (stallTimerRef.current !== null) window.clearTimeout(stallTimerRef.current);
     };
