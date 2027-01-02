@@ -18,6 +18,7 @@ interface YTPlayer {
   pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
   getCurrentTime: () => number;
+  mute: () => void;
   unMute: () => void;
   setVolume: (volume: number) => void;
   destroy: () => void;
@@ -97,15 +98,50 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
     const pendingPlayRef = useRef(false);
     const wantsPlayRef = useRef(false);
     const loopIntervalRef = useRef<number | null>(null);
+    const lastSeekAtRef = useRef<number>(0);
+
+    const enforceRangeAndVolume = (player: YTPlayer) => {
+      const now = Date.now();
+      const t = player.getCurrentTime?.() ?? 0;
+
+      // If YouTube started before startSeconds (e.g. at 0:00), keep muted briefly and seek to startSeconds
+      if (t < startSeconds - 0.6) {
+        player.mute();
+        if (now - lastSeekAtRef.current > 450) {
+          lastSeekAtRef.current = now;
+          player.seekTo(startSeconds, true);
+        }
+        return;
+      }
+
+      // Loop back seamlessly once reaching endSeconds
+      if (t >= endSeconds) {
+        if (now - lastSeekAtRef.current > 450) {
+          lastSeekAtRef.current = now;
+          player.seekTo(startSeconds, true);
+          player.playVideo();
+        }
+        return;
+      }
+
+      // Inside valid [startSeconds, endSeconds] window: unmute cleanly
+      player.unMute();
+      player.setVolume(70);
+    };
 
     const startSegmentPlayback = (player: YTPlayer) => {
       try {
         const current = player.getCurrentTime?.() ?? 0;
-        if (current < startSeconds || current >= endSeconds - 0.5) {
+        const inWindow = current >= startSeconds - 0.6 && current < endSeconds - 0.5;
+        if (!inWindow) {
+          // Mute briefly while seeking so 0:00 never blips audibly before jumping to startSeconds
+          player.mute();
+          lastSeekAtRef.current = Date.now();
           player.seekTo(startSeconds, true);
+        } else {
+          player.unMute();
+          player.setVolume(70);
         }
-        player.unMute();
-        player.setVolume(70);
         player.playVideo();
       } catch {
         onUnavailable();
@@ -177,19 +213,18 @@ export const YouTubeBgmPlayer = forwardRef<YouTubeBgmHandle, YouTubeBgmPlayerPro
                 if (cancelled) return;
                 if (data === YT.PlayerState.PLAYING) {
                   onPlayStateChange(true);
+                  enforceRangeAndVolume(target);
+
                   if (loopIntervalRef.current !== null) {
                     window.clearInterval(loopIntervalRef.current);
                   }
                   loopIntervalRef.current = window.setInterval(() => {
                     if (!wantsPlayRef.current) return;
-                    const t = target.getCurrentTime?.() ?? 0;
-                    if (t >= endSeconds) {
-                      target.seekTo(startSeconds, true);
-                      target.playVideo();
-                    }
-                  }, 250);
+                    enforceRangeAndVolume(target);
+                  }, 180);
                 } else if (data === YT.PlayerState.ENDED) {
                   if (wantsPlayRef.current) {
+                    lastSeekAtRef.current = Date.now();
                     target.seekTo(startSeconds, true);
                     target.playVideo();
                   } else {

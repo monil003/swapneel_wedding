@@ -98,7 +98,7 @@ export const weddingData = {
   },
   bgm: {
     youtubeVideoId: 'M-dsSdYJ-cw',
-    startSeconds: 50,
+    startSeconds: 20,
     endSeconds: 120,
     title: 'Madhaniya',
   },
