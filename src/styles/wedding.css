@@ -1327,8 +1327,8 @@ textarea {
    =========================== */
 .rsvp-section {
   position: relative;
-  padding: 20px 20px 44px;
-  background: linear-gradient(180deg, #faf0e6 0%, #fcf4ef 55%, #f9efe7 100%);
+  padding: 36px 20px 88px;
+  background: linear-gradient(180deg, #fffbf6 0%, #fcf4ef 45%, #f7e9dc 100%);
   text-align: center;
 }
 

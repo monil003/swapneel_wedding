@@ -100,9 +100,9 @@ export const App: React.FC = () => {
         <EventScheduleSection />
         <VenueSection />
         <InvitationScrollSection />
-        <RsvpSection />
         <FooterSection />
         <FinaleSection />
+        <RsvpSection />
       </main>
 
       {introDone && <FloatingPetals />}

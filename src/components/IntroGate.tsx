@@ -138,13 +138,25 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
     }
   };
 
+  const handleLoadedData = () => {
+    // Paint the real video's opening frame immediately on mobile Safari without using #t= fragment
+    const video = videoRef.current;
+    if (!video || playingRef.current) return;
+    if (video.currentTime === 0) {
+      try {
+        video.currentTime = 0.04;
+      } catch {
+        // Ignore seek errors before ready
+      }
+    }
+  };
+
   return (
     <div className={`intro-gate-overlay ${isFading ? 'is-fading' : ''}`}>
       <div className="intro-gate-frame">
         <video
           ref={videoRef}
           src={weddingData.media.introVideo}
-          poster={weddingData.media.introPoster}
           className="intro-video"
           muted
           playsInline
@@ -153,6 +165,8 @@ export const IntroGate: React.FC<IntroGateProps> = ({ onUnfoldStart, onComplete 
           disablePictureInPicture
           disableRemotePlayback
           draggable={false}
+          onLoadedMetadata={handleLoadedData}
+          onLoadedData={handleLoadedData}
           onTimeUpdate={handleTimeUpdate}
           onPause={handlePause}
           onEnded={finishIntro}
