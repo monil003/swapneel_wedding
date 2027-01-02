@@ -96,6 +96,9 @@ export const weddingData = {
       'From the unfolding ribbon at dawn to seven vows beside the sunlit lake — thank you for being part of our forever.',
     signOff: 'VRUNDA & SWAPNEEL • 18–19 FEBRUARY 2027',
   },
+  rsvp: {
+    recipientEmail: 'swapneelmodi@gmail.com',
+  },
   bgm: {
     youtubeVideoId: 'M-dsSdYJ-cw',
     startSeconds: 20,

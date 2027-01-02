@@ -1494,9 +1494,36 @@ textarea {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.rsvp-submit-btn:hover {
+.rsvp-submit-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 13px 30px rgba(212, 134, 82, 0.38);
+}
+
+.rsvp-submit-btn:disabled {
+  opacity: 0.78;
+  cursor: wait;
+}
+
+.rsvp-mailto-btn {
+  text-decoration: none;
+  margin-bottom: 12px;
+}
+
+.rsvp-confirm-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.spin-icon {
+  animation: spinIcon 0.9s linear infinite;
+}
+
+@keyframes spinIcon {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .rsvp-error {

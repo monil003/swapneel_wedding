@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Feather, HeartHandshake, Send } from 'lucide-react';
+import { Check, Feather, HeartHandshake, Loader2, Mail, Send } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
 import { LotusDivider } from './Ornaments';
 import { useInView } from '../hooks/useInView';
@@ -12,9 +12,30 @@ interface RsvpSubmission {
   ceremonies: string[];
   notes: string;
   submittedAt: string;
+  emailSent: boolean;
 }
 
 const STORAGE_KEY = 'vruneel_wedding_rsvp_v1';
+
+function buildMailtoHref(sub: RsvpSubmission): string {
+  const subject = encodeURIComponent(
+    `Wedding RSVP: ${sub.fullName} — ${weddingData.bride.firstName} & ${weddingData.groom.firstName}`
+  );
+  const lines = [
+    `Guest Name: ${sub.fullName}`,
+    `Phone / Email: ${sub.contact || 'Not provided'}`,
+    `Response: ${sub.attending === 'accept' ? 'Joyfully Accepts' : 'Regretfully Declines'}`,
+    ...(sub.attending === 'accept'
+      ? [
+          `Number of Guests: ${sub.guests}`,
+          `Ceremonies Attending: ${sub.ceremonies.length > 0 ? sub.ceremonies.join(', ') : 'None selected'}`,
+        ]
+      : []),
+    `Dietary / Arrival Note: ${sub.notes || 'None'}`,
+  ];
+  const body = encodeURIComponent(lines.join('\n'));
+  return `mailto:${weddingData.rsvp.recipientEmail}?subject=${subject}&body=${body}`;
+}
 
 export const RsvpSection: React.FC = () => {
   const { ref: revealRef, inView } = useInView<HTMLDivElement>(0.12);
@@ -39,6 +60,7 @@ export const RsvpSection: React.FC = () => {
   );
   const [notes, setNotes] = useState(savedRsvp?.notes ?? '');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const toggleCeremony = (label: string) => {
     setCeremonies((prev) =>
@@ -46,22 +68,72 @@ export const RsvpSection: React.FC = () => {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
       setError('Please enter your name or family name.');
       return;
     }
     setError('');
+    setIsSubmitting(true);
+
+    const trimmedName = fullName.trim();
+    const trimmedContact = contact.trim();
+    const trimmedNotes = notes.trim();
+    const selectedGuests = attending === 'accept' ? guests : '0 Guests';
+    const selectedCeremonies = attending === 'accept' ? ceremonies : [];
+    const responseLabel =
+      attending === 'accept' ? 'Joyfully Accepts' : 'Regretfully Declines';
+
+    let emailSent = false;
+
+    try {
+      const payload: Record<string, string> = {
+        _subject: `Wedding RSVP: ${trimmedName} — ${weddingData.bride.firstName} & ${weddingData.groom.firstName}`,
+        _template: 'table',
+        _captcha: 'false',
+        'Guest Name': trimmedName,
+        'Phone or Email': trimmedContact || 'Not provided',
+        'Will You Join Us': responseLabel,
+        'Number of Guests': selectedGuests,
+        'Ceremonies Attending':
+          selectedCeremonies.length > 0 ? selectedCeremonies.join(', ') : 'None',
+        'Dietary Preferences or Arrival Note': trimmedNotes || 'None',
+      };
+
+      // Attach _replyto automatically if guest entered an email address
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedContact)) {
+        payload._replyto = trimmedContact;
+      }
+
+      const res = await fetch(
+        `https://formsubmit.co/ajax/${encodeURIComponent(weddingData.rsvp.recipientEmail)}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (res.ok) {
+        emailSent = true;
+      }
+    } catch {
+      emailSent = false;
+    }
 
     const submission: RsvpSubmission = {
-      fullName: fullName.trim(),
-      contact: contact.trim(),
+      fullName: trimmedName,
+      contact: trimmedContact,
       attending,
-      guests: attending === 'accept' ? guests : '0 Guests',
-      ceremonies: attending === 'accept' ? ceremonies : [],
-      notes: notes.trim(),
+      guests: selectedGuests,
+      ceremonies: selectedCeremonies,
+      notes: trimmedNotes,
       submittedAt: new Date().toISOString(),
+      emailSent,
     };
 
     try {
@@ -69,6 +141,8 @@ export const RsvpSection: React.FC = () => {
     } catch {
       // Ignore storage restrictions
     }
+
+    setIsSubmitting(false);
     setSavedRsvp(submission);
   };
 
@@ -152,7 +226,11 @@ export const RsvpSection: React.FC = () => {
               </h3>
               <p className="rsvp-confirm-text">
                 {savedRsvp.attending === 'accept'
-                  ? `We are overjoyed to celebrate with you, ${savedRsvp.fullName}! Your RSVP for ${weddingData.bride.firstName} & ${weddingData.groom.firstName}'s wedding has been recorded.`
+                  ? `We are overjoyed to celebrate with you, ${savedRsvp.fullName}! Your RSVP has been ${
+                      savedRsvp.emailSent
+                        ? 'emailed to Vrunda & Swapneel.'
+                        : 'saved locally — tap below to send it via your email app as well.'
+                    }`
                   : `We will miss your presence, ${savedRsvp.fullName}, and cherish your warm blessings for ${weddingData.bride.firstName} & ${weddingData.groom.firstName}.`}
               </p>
 
@@ -183,13 +261,22 @@ export const RsvpSection: React.FC = () => {
                 )}
               </div>
 
-              <button
-                type="button"
-                className="rsvp-edit-btn"
-                onClick={() => setSavedRsvp(null)}
-              >
-                Update Response
-              </button>
+              <div className="rsvp-confirm-actions">
+                {!savedRsvp.emailSent && (
+                  <a href={buildMailtoHref(savedRsvp)} className="rsvp-submit-btn rsvp-mailto-btn">
+                    <Mail size={15} strokeWidth={2} />
+                    <span>Send via Email App</span>
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  className="rsvp-edit-btn"
+                  onClick={() => setSavedRsvp(null)}
+                >
+                  Update Response
+                </button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate>
@@ -209,6 +296,7 @@ export const RsvpSection: React.FC = () => {
                     if (error) setError('');
                   }}
                   required
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -225,6 +313,7 @@ export const RsvpSection: React.FC = () => {
                   placeholder="+91 98XXX XXXXX or email@example.com"
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -238,6 +327,7 @@ export const RsvpSection: React.FC = () => {
                     type="button"
                     className={`dreamy-chip pill-option ${attending === 'accept' ? 'selected is-active' : ''}`}
                     onClick={() => setAttending('accept')}
+                    disabled={isSubmitting}
                   >
                     Joyfully Accepts
                   </button>
@@ -245,6 +335,7 @@ export const RsvpSection: React.FC = () => {
                     type="button"
                     className={`dreamy-chip pill-option ${attending === 'decline' ? 'selected is-active' : ''}`}
                     onClick={() => setAttending('decline')}
+                    disabled={isSubmitting}
                   >
                     Regretfully Declines
                   </button>
@@ -262,6 +353,7 @@ export const RsvpSection: React.FC = () => {
                       className="dreamy-input form-select"
                       value={guests}
                       onChange={(e) => setGuests(e.target.value)}
+                      disabled={isSubmitting}
                     >
                       <option value="1 Guest">1 Guest</option>
                       <option value="2 Guests">2 Guests</option>
@@ -285,6 +377,7 @@ export const RsvpSection: React.FC = () => {
                             type="button"
                             className={`dreamy-chip pill-option ${active ? 'selected is-active' : ''}`}
                             onClick={() => toggleCeremony(event.label)}
+                            disabled={isSubmitting}
                           >
                             {event.label}
                           </button>
@@ -306,12 +399,26 @@ export const RsvpSection: React.FC = () => {
                   placeholder="Dietary preferences, arrival details, or special note..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
+                  disabled={isSubmitting}
                 />
               </div>
 
-              <button type="submit" className="dreamy-submit-btn rsvp-submit-btn">
-                <Send size={15} strokeWidth={2} />
-                <span>Confirm Attendance</span>
+              <button
+                type="submit"
+                className="dreamy-submit-btn rsvp-submit-btn"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={15} strokeWidth={2.2} className="spin-icon" />
+                    <span>Sending RSVP...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={15} strokeWidth={2} />
+                    <span>Confirm Attendance</span>
+                  </>
+                )}
               </button>
             </form>
           )}
