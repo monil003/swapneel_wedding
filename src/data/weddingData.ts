@@ -95,8 +95,9 @@ export const weddingData = {
     spreadsheetId: '1-DSdgV_bBKLfPGRYBDoffrv9ur9KyY5Qo132Gpe6iMA',
     spreadsheetUrl:
       'https://docs.google.com/spreadsheets/d/1-DSdgV_bBKLfPGRYBDoffrv9ur9KyY5Qo132Gpe6iMA/edit?gid=0#gid=0',
-    // Paste your deployed Google Apps Script Web App URL here (or set VITE_RSVP_SHEET_URL in Vercel)
-    googleSheetWebAppUrl: (import.meta.env.VITE_RSVP_SHEET_URL as string | undefined) ?? '',
+    googleSheetWebAppUrl:
+      (import.meta.env.VITE_RSVP_SHEET_URL as string | undefined) ||
+      'https://script.google.com/macros/s/AKfycbxx-H0ygO8fq-NyT5Fq3WssVJ1n1Y5Q_Y3fMZi2okEmvvB9a8F8LlBR4lIir8iwWpWpvQ/exec',
   },
   bgm: {
     youtubeVideoId: 'M-dsSdYJ-cw',
