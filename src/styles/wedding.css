@@ -819,47 +819,100 @@ textarea {
   transform: translateX(0);
 }
 
-.timeline-spine {
+.timeline-spine-track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1.5px;
+  background: rgba(182, 134, 98, 0.22);
+}
+
+.timeline-spine-fill {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 50%;
   transform: translateX(-50%) scaleY(0);
   transform-origin: top center;
-  width: 1.5px;
-  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 2px;
+  will-change: transform;
   background: linear-gradient(
     180deg,
-    rgba(196, 152, 114, 0.15) 0%,
-    rgba(182, 134, 98, 0.78) 14%,
-    rgba(182, 134, 98, 0.78) 86%,
-    rgba(196, 152, 114, 0.15) 100%
+    rgba(196, 152, 114, 0.2) 0%,
+    rgba(182, 134, 98, 0.88) 14%,
+    rgba(182, 134, 98, 0.88) 88%,
+    rgba(222, 132, 156, 0.95) 100%
   );
-}
-
-.timeline-wrapper.is-active .timeline-spine {
-  transform: translateX(-50%) scaleY(1);
 }
 
 .timeline-lotus-anchor {
   position: absolute;
-  top: 50%;
+  top: 4%;
   left: 50%;
-  transform: translate(-50%, -50%) scale(0.7);
+  transform: translate(-50%, -50%);
   opacity: 0;
-  z-index: 4;
+  z-index: 5;
   pointer-events: none;
-  transition: opacity 0.8s ease 0.35s, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
-}
-
-.timeline-wrapper.is-active .timeline-lotus-anchor {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  transition: opacity 0.35s ease;
+  will-change: top, opacity;
 }
 
 .timeline-lotus-svg {
   display: block;
   animation: lotusBreath 3.6s ease-in-out infinite;
+}
+
+.timeline-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+
+.timeline-node-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle at 35% 35%, #fff4d2 0%, #dfa454 65%, #b26e26 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 4px rgba(235, 178, 108, 0.24);
+  z-index: 4;
+  transition: transform 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) 0.12s;
+}
+
+.timeline-node-dot.is-lit {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.event-pop-left .event-card {
+  opacity: 0;
+  transform: translate3d(-34px, 20px, 0) scale(0.88);
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1.14, 0.36, 1),
+    box-shadow 0.25s ease;
+  will-change: opacity, transform;
+}
+
+.event-pop-right .event-card {
+  opacity: 0;
+  transform: translate3d(34px, 20px, 0) scale(0.88);
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.22, 1.14, 0.36, 1),
+    box-shadow 0.25s ease;
+  will-change: opacity, transform;
+}
+
+.event-pop-left.in-view .event-card,
+.event-pop-right.in-view .event-card {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 @keyframes lotusBreath {
@@ -879,12 +932,7 @@ textarea {
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-.timeline-row {
-  display: flex;
-  width: 100%;
+  gap: 28px;
 }
 
 .timeline-row-left {
@@ -1066,13 +1114,46 @@ textarea {
 }
 
 /* ===========================
-   SECTION 5: CORDIAL INVITATION SCROLL (LIVE UNROLL ON SCROLL)
+   SECTION 5: CORDIAL INVITATION SCROLL (STICKY SLOW UNROLL ON SCROLL)
    =========================== */
 .scroll-section {
   position: relative;
-  padding: 68px 20px 58px;
+  padding: 0;
   background: linear-gradient(180deg, #faf1e5 0%, #fdf8f0 50%, #faf0e6 100%);
+}
+
+.scroll-unroll-track {
+  position: relative;
+  height: 200svh;
+}
+
+.scroll-unroll-sticky {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 20px 44px;
   overflow: hidden;
+}
+
+.scroll-unroll-sticky .section-inner {
+  width: 100%;
+}
+
+.scroll-unroll-hint {
+  margin: 18px auto 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #9e6a3c;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
 }
 
 .parchment-scroll-wrap {
@@ -1094,6 +1175,7 @@ textarea {
     #b67824 72%,
     #885312 100%
   );
+  background-size: 100% 180%;
   box-shadow:
     0 6px 16px rgba(84, 48, 16, 0.3),
     inset 0 2px 3px rgba(255, 246, 222, 0.68);

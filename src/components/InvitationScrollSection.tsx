@@ -1,129 +1,151 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { weddingData } from '../data/weddingData';
 import { LotusDivider, SideFloralVines, ToranGarland } from './Ornaments';
 
 export const InvitationScrollSection: React.FC = () => {
-  const sectionRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
-  const [maxHeight, setMaxHeight] = useState<number>(28);
-  const [unrollProgress, setUnrollProgress] = useState<number>(0);
-
-  const targetProgressRef = useRef(0);
-  const currentProgressRef = useRef(0);
-  const sheetHeightRef = useRef(490);
-  const rafRef = useRef<number | null>(null);
+  const bottomRodRef = useRef<HTMLDivElement | null>(null);
+  const hintRef = useRef<HTMLParagraphElement | null>(null);
 
   useEffect(() => {
+    let rafId: number | null = null;
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let fullHeight = 520;
+
     const measureSheet = () => {
       if (sheetRef.current) {
         const h = sheetRef.current.scrollHeight;
-        if (h > 100) {
-          sheetHeightRef.current = h + 8;
+        if (h > 120) {
+          fullHeight = h + 10;
         }
       }
     };
 
     const updateTarget = () => {
-      const el = sectionRef.current;
-      if (!el) return;
+      const track = trackRef.current;
+      if (!track) return;
       measureSheet();
 
-      const rect = el.getBoundingClientRect();
+      const rect = track.getBoundingClientRect();
       const vh = window.innerHeight || 800;
-      // Starts unrolling when the top enters the bottom 86% of the viewport
-      // and reaches 100% fully unrolled by the time it reaches 28% from the top.
-      const startY = vh * 0.88;
-      const endY = vh * 0.28;
-      const raw = (startY - rect.top) / Math.max(startY - endY, 1);
-      const clamped = Math.min(Math.max(raw, 0), 1);
+      const scrollable = Math.max(track.offsetHeight - vh, 1);
 
-      // Keep smooth easing curve while allowing reverse rolling when scrolling back up
-      targetProgressRef.current = clamped;
+      // Sticky stage holds the scroll centered right in view while the user scrolls through the track:
+      // 0.00 - 0.05: scroll arrives rolled tightly shut
+      // 0.05 - 0.85: scroll slowly, visibly unrolls from top to bottom
+      // 0.85 - 1.00: stays fully open for a calm moment before gliding down to R.S.V.P
+      const scrolled = Math.min(Math.max(-rect.top, 0), scrollable);
+      const raw = scrolled / scrollable;
+      const unrollPhase = Math.min(Math.max((raw - 0.04) / 0.8, 0), 1);
+      targetProgress = unrollPhase;
+    };
+
+    const applyVisuals = (p: number) => {
+      // Smooth sine-in-out easing so the unrolling starts gently, flows steadily, and settles softly
+      const eased = -(Math.cos(Math.PI * p) - 1) / 2;
+      const minH = 14;
+      const h = minH + eased * Math.max(fullHeight - minH, 360);
+
+      if (viewportRef.current) {
+        viewportRef.current.style.maxHeight = `${h.toFixed(1)}px`;
+      }
+      if (sheetRef.current) {
+        const contentOpacity = Math.min(1, Math.max(0.18, eased * 1.3));
+        sheetRef.current.style.opacity = contentOpacity.toFixed(3);
+      }
+      if (bottomRodRef.current) {
+        // Subtle rolling highlight shift on the wooden cylinder as it unrolls
+        bottomRodRef.current.style.backgroundPosition = `0% ${(eased * 100).toFixed(1)}%`;
+      }
+      if (hintRef.current) {
+        const hintOpacity = Math.max(0, 1 - p * 3.8);
+        hintRef.current.style.opacity = hintOpacity.toFixed(3);
+      }
     };
 
     const tick = () => {
-      const diff = targetProgressRef.current - currentProgressRef.current;
-      if (Math.abs(diff) > 0.002) {
-        currentProgressRef.current += diff * 0.12;
-        const p = currentProgressRef.current;
-        // Cubic ease-out for velvety scroll unroll
-        const eased = 1 - Math.pow(1 - p, 2.4);
-        const h = Math.round(24 + eased * Math.max(sheetHeightRef.current - 24, 380));
-        setMaxHeight(h);
-        setUnrollProgress(eased);
+      const diff = targetProgress - currentProgress;
+      if (Math.abs(diff) > 0.0008) {
+        // Calm, velvety damping so you clearly watch every inch of the parchment unroll
+        currentProgress += diff * 0.085;
+        applyVisuals(currentProgress);
       }
-      rafRef.current = window.requestAnimationFrame(tick);
+      rafId = window.requestAnimationFrame(tick);
     };
 
     measureSheet();
     updateTarget();
+    applyVisuals(0);
+
     window.addEventListener('scroll', updateTarget, { passive: true });
     window.addEventListener('resize', updateTarget);
-    rafRef.current = window.requestAnimationFrame(tick);
+    rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener('scroll', updateTarget);
       window.removeEventListener('resize', updateTarget);
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-      }
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
-  const contentOpacity = Math.min(1, Math.max(0.15, (unrollProgress - 0.08) * 1.35));
-
   return (
-    <section id="invitation" ref={sectionRef} className="scroll-section">
-      <ToranGarland position="top" />
-      <SideFloralVines />
+    <section id="invitation" ref={trackRef} className="scroll-section scroll-unroll-track">
+      <div className="scroll-unroll-sticky">
+        <ToranGarland position="top" />
+        <SideFloralVines />
 
-      <div className="section-inner">
-        <div id="section-scroll" className="parchment-scroll-wrap">
-          <div className="scroll-rod scroll-rod--top" aria-hidden="true">
-            <span className="scroll-knob scroll-knob--left" />
-            <span className="scroll-knob scroll-knob--right" />
-            <span className="scroll-tassel scroll-tassel--left" />
-            <span className="scroll-tassel scroll-tassel--right" />
-          </div>
+        <div className="section-inner">
+          <div id="section-scroll" className="parchment-scroll-wrap">
+            <div className="scroll-rod scroll-rod--top" aria-hidden="true">
+              <span className="scroll-knob scroll-knob--left" />
+              <span className="scroll-knob scroll-knob--right" />
+              <span className="scroll-tassel scroll-tassel--left" />
+              <span className="scroll-tassel scroll-tassel--right" />
+            </div>
 
-          <div
-            className="parchment-scroll-viewport"
-            style={{ maxHeight: `${maxHeight}px` }}
-          >
             <div
-              ref={sheetRef}
-              className="parchment-scroll-sheet"
-              style={{ opacity: contentOpacity }}
+              ref={viewportRef}
+              className="parchment-scroll-viewport"
+              style={{ maxHeight: '14px' }}
             >
-              <div className="parchment-paper-grain" aria-hidden="true" />
-              <div className="parchment-inner-filigree" aria-hidden="true" />
+              <div ref={sheetRef} className="parchment-scroll-sheet">
+                <div className="parchment-paper-grain" aria-hidden="true" />
+                <div className="parchment-inner-filigree" aria-hidden="true" />
 
-              <span className="section-eyebrow" style={{ color: 'rgb(158, 61, 82)' }}>
-                {weddingData.invitation.eyebrow}
-              </span>
-              <p className="scroll-lead-headline">{weddingData.invitation.lead}</p>
-              <LotusDivider variant="rose" />
+                <span className="section-eyebrow" style={{ color: 'rgb(158, 61, 82)' }}>
+                  {weddingData.invitation.eyebrow}
+                </span>
+                <p className="scroll-lead-headline">{weddingData.invitation.lead}</p>
+                <LotusDivider variant="rose" />
 
-              <p className="scroll-letter-body">{weddingData.invitation.message}</p>
+                <p className="scroll-letter-body">{weddingData.invitation.message}</p>
 
-              <div className="scroll-rule" aria-hidden="true" />
+                <div className="scroll-rule" aria-hidden="true" />
 
-              <div className="scroll-families-note">
-                {weddingData.invitation.hosts.map((host) => (
-                  <div key={host}>{host}</div>
-                ))}
+                <div className="scroll-families-note">
+                  {weddingData.invitation.hosts.map((host) => (
+                    <div key={host}>{host}</div>
+                  ))}
+                </div>
+
+                <div className="scroll-signature">{weddingData.invitation.signature}</div>
               </div>
+            </div>
 
-              <div className="scroll-signature">{weddingData.invitation.signature}</div>
+            <div ref={bottomRodRef} className="scroll-rod scroll-rod--bottom" aria-hidden="true">
+              <span className="scroll-knob scroll-knob--left" />
+              <span className="scroll-knob scroll-knob--right" />
+              <span className="scroll-tassel scroll-tassel--left" />
+              <span className="scroll-tassel scroll-tassel--right" />
             </div>
           </div>
 
-          <div className="scroll-rod scroll-rod--bottom" aria-hidden="true">
-            <span className="scroll-knob scroll-knob--left" />
-            <span className="scroll-knob scroll-knob--right" />
-            <span className="scroll-tassel scroll-tassel--left" />
-            <span className="scroll-tassel scroll-tassel--right" />
-          </div>
+          <p ref={hintRef} className="scroll-unroll-hint" aria-hidden="true">
+            Scroll gently to unroll invitation
+          </p>
         </div>
       </div>
     </section>

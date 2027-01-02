@@ -1,7 +1,6 @@
 import React from 'react';
 import { Compass, ExternalLink, MapPin } from 'lucide-react';
 import { weddingData } from '../data/weddingData';
-import { ToranGarland } from './Ornaments';
 import { useInView } from '../hooks/useInView';
 
 export const VenueSection: React.FC = () => {
@@ -49,8 +48,6 @@ export const VenueSection: React.FC = () => {
           </div>
         </div>
       </div>
-
-      <ToranGarland position="bottom" />
     </section>
   );
 };
